@@ -208,14 +208,13 @@
         const data = await res.json();
         currentEmployees = data.employees || [];
         currentMaster = data.master || { departments: [], mapping: {} };
-        
+    
         renderTableData();
-
-        populateSelect('selDept', currentMaster.departments);
-        populateSelect('selDiv', currentMaster.div);
-      } catch (err) { tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-500">Error memuat data: Periksa koneksi atau URL GAS.</td></tr>`; }
+      } catch (err) {
+        console.error("Detail error loadData:", err);
+        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-500">Error memuat data: ${err.message || 'Periksa koneksi atau URL GAS.'}</td></tr>`;
+      }
     }
-
     // --- FITUR SEARCHING ---
     function handleSearch() {
       searchQuery = document.getElementById('searchInput').value.toLowerCase();
