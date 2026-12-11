@@ -13,7 +13,7 @@
     th.sortable:hover { background-color: #e5e7eb; }
   </style>
 </head>
-<body class="bg-gray-50 text-gray-800 font-sans pb-10">
+<body class="bg-gray-50 text-gray-800 font-sans pb-12">
 
   <nav class="bg-blue-900 text-white p-4 shadow-md">
     <div class="container mx-auto flex justify-between items-center">
@@ -23,15 +23,33 @@
   </nav>
 
   <div class="container mx-auto p-4 md:p-6">
+    <!-- Dasbor per Divisi -->
+    <div class="mb-6">
+      <div class="flex flex-wrap justify-between items-center mb-3 gap-2">
+        <div>
+          <h3 class="text-base font-bold text-gray-700">📊 Dasbor per Divisi</h3>
+          <p class="text-xs text-gray-500">Klik kartu divisi untuk memfilter tabel karyawan di bawah.</p>
+        </div>
+        <button id="btnClearDivFilter" onclick="selectDivisionFilter('')" class="hidden text-xs bg-blue-100 text-blue-700 px-3 py-1.5 rounded font-semibold hover:bg-blue-200 transition">
+          Tampilkan Semua Divisi &times;
+        </button>
+      </div>
+      <div id="divisionDashboard" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-lg shadow text-xs text-gray-400">Memuat ringkasan divisi...</div>
+      </div>
+    </div>
+
     <!-- Responsive Header, Search & Buttons -->
-    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
-      <h2 class="text-2xl font-bold text-gray-700 whitespace-nowrap">Daftar Karyawan</h2>
-      
+    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-4 gap-4">
+      <div class="flex items-center gap-3">
+        <h2 class="text-2xl font-bold text-gray-700 whitespace-nowrap">Daftar Karyawan</h2>
+        <span id="activeFilterBadge" class="hidden text-xs bg-blue-600 text-white px-2.5 py-1 rounded-full font-semibold"></span>
+      </div>
+
       <div class="flex flex-col md:flex-row gap-3 w-full lg:w-auto lg:justify-end flex-1">
-        <!-- Kolom Search -->
         <div class="relative w-full md:w-72 shrink-0">
           <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">🔍</span>
-          <input type="text" id="searchInput" oninput="handleSearch()" placeholder="Cari Karyawan, ID, atau Divisi..." class="w-full border border-gray-300 pl-9 pr-3 py-2 rounded shadow-sm focus:ring-blue-400 focus:outline-none text-sm">
+          <input type="text" id="searchInput" oninput="handleSearch()" placeholder="Cari Nama, ID, Divisi, atau Paket..." class="w-full border border-gray-300 pl-9 pr-3 py-2 rounded shadow-sm focus:ring-blue-400 focus:outline-none text-sm">
         </div>
 
         <div class="flex flex-wrap gap-2 w-full md:w-auto">
@@ -50,13 +68,14 @@
             <th class="p-3 font-semibold text-gray-600 sortable" onclick="handleSort('Nama_Lengkap')">ID & Nama <span id="sort-Nama_Lengkap" class="text-xs text-gray-400 ml-1">↕️</span></th>
             <th class="p-3 font-semibold text-gray-600 sortable" onclick="handleSort('Tgl_Onboarding')">Tanggal In/Out <span id="sort-Tgl_Onboarding" class="text-xs text-gray-400 ml-1">↕️</span></th>
             <th class="p-3 font-semibold text-gray-600 sortable" onclick="handleSort('Departemen')">Posisi & Akun <span id="sort-Departemen" class="text-xs text-gray-400 ml-1">↕️</span></th>
+            <th class="p-3 font-semibold text-gray-600 text-center sortable" onclick="handleSort('Paket')">Paket <span id="sort-Paket" class="text-xs text-gray-400 ml-1">↕️</span></th>
             <th class="p-3 font-semibold text-gray-600 text-center sortable" onclick="handleSort('Status_Workspace')">Status Workspace <span id="sort-Status_Workspace" class="text-xs text-gray-400 ml-1">↕️</span></th>
             <th class="p-3 font-semibold text-gray-600 text-center sortable" onclick="handleSort('Progress_Percent')">Progress Offboard <span id="sort-Progress_Percent" class="text-xs text-gray-400 ml-1">↕️</span></th>
             <th class="p-3 font-semibold text-gray-600 text-center">Aksi</th>
           </tr>
         </thead>
         <tbody id="tableBody" class="divide-y divide-gray-200">
-          <tr><td colspan="6" class="p-8 text-center text-gray-500"><div class="loader inline-block align-middle mr-2"></div> Memuat...</td></tr>
+          <tr><td colspan="7" class="p-8 text-center text-gray-500"><div class="loader inline-block align-middle mr-2"></div> Memuat...</td></tr>
         </tbody>
       </table>
     </div>
@@ -65,12 +84,17 @@
   <!-- Modal Kelola Master Data (Berelasi) -->
   <div id="modalMaster" class="fixed inset-0 bg-black bg-opacity-50 hidden flex justify-center items-center backdrop-blur-sm z-50 p-4">
     <div class="bg-white p-4 md:p-6 rounded-lg shadow-xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
-      <div class="flex justify-between items-center mb-4 shrink-0">
+      <div class="flex justify-between items-center mb-3 shrink-0">
         <h3 class="text-xl font-bold text-gray-800">⚙️ Kelola Divisi & Departemen</h3>
         <button onclick="closeMasterModal()" class="text-gray-500 hover:text-red-500 font-bold text-2xl leading-none">&times;</button>
       </div>
-      <p class="text-xs text-gray-500 mb-4 shrink-0">Pilih Departemen di sebelah kiri untuk mengelola Divisi di dalamnya.</p>
-      
+      <div class="flex flex-wrap justify-between items-center gap-2 mb-4 shrink-0">
+        <p class="text-xs text-gray-500">Pilih Departemen di kiri untuk mengelola Divisi di dalamnya.</p>
+        <button onclick="syncMasterFromSheet()" class="text-xs bg-indigo-50 border border-indigo-200 text-indigo-700 px-3 py-1.5 rounded font-semibold hover:bg-indigo-100 transition">
+          ⇄ Sync dari Sheet Karyawan
+        </button>
+      </div>
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 min-h-0">
         <div class="border rounded p-3 bg-gray-50 flex flex-col h-full min-h-0">
           <h4 class="font-bold text-gray-700 mb-2 border-b pb-2">🏢 1. Departemen</h4>
@@ -97,12 +121,12 @@
     <div class="bg-white p-4 md:p-6 rounded-lg shadow-xl w-full max-w-lg my-auto">
       <h3 class="text-xl font-bold mb-4 text-gray-800" id="formTitle">Form Karyawan</h3>
       <input type="hidden" id="formRowIndex">
-      
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <div><label class="block text-xs font-medium text-gray-700 mb-1">ID Karyawan</label><input type="text" id="inpId" class="w-full border p-2 rounded text-sm"></div>
         <div><label class="block text-xs font-medium text-gray-700 mb-1">Nama Lengkap <span class="text-red-500">*</span></label><input type="text" id="inpNama" class="w-full border p-2 rounded text-sm focus:ring-blue-200"></div>
       </div>
-      
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <div>
           <label class="block text-xs font-medium text-gray-700 mb-1">Departemen</label>
@@ -116,16 +140,25 @@
         </div>
       </div>
 
-      <div class="mb-4">
-        <label class="block text-xs font-medium text-gray-700 mb-1">Email Workspace</label>
-        <input type="email" id="inpEmail" class="w-full border p-2 rounded text-sm">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+        <div class="md:col-span-2">
+          <label class="block text-xs font-medium text-gray-700 mb-1">Email Workspace</label>
+          <input type="email" id="inpEmail" class="w-full border p-2 rounded text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">Paket</label>
+          <select id="selPaket" class="w-full border p-2 rounded text-sm bg-white cursor-pointer">
+            <option value="Starter">Starter</option>
+            <option value="Standard">Standard</option>
+          </select>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <div><label class="block text-xs font-medium text-gray-700 mb-1">User Wi-Fi</label><input type="text" id="inpWifi" class="w-full border p-2 rounded text-sm"></div>
         <div><label class="block text-xs font-medium text-gray-700 mb-1">ID Fingerprint</label><input type="text" id="inpFinger" class="w-full border p-2 rounded text-sm"></div>
       </div>
-      
+
       <div class="grid grid-cols-2 gap-4 mb-6">
         <div><label class="block text-xs font-medium text-gray-700 mb-1">Tgl Onboarding</label><input type="date" id="inpTglIn" class="w-full border p-2 rounded text-sm"></div>
         <div id="wrapTglOut" class="hidden"><label class="block text-xs font-medium text-gray-700 mb-1">Tgl Offboarding</label><input type="date" id="inpTglOut" class="w-full border p-2 rounded text-sm"></div>
@@ -137,7 +170,7 @@
     </div>
   </div>
 
-  <!-- Modal Kelola Offboarding & History -->
+  <!-- Modal Kelola Offboarding, Lisensi & History -->
   <div id="modalClearance" class="fixed inset-0 bg-black bg-opacity-50 hidden flex justify-center items-start md:items-center backdrop-blur-sm z-50 p-4 overflow-y-auto">
     <div class="bg-white p-4 md:p-6 rounded-lg shadow-xl w-full max-w-3xl flex flex-col md:flex-row gap-6 my-auto">
       <div class="flex-1">
@@ -147,7 +180,24 @@
         </div>
         <p class="text-sm text-gray-500 mb-4 break-all" id="modalEmail">email@domain</p>
         <input type="hidden" id="clearanceRowIndex">
-        
+
+        <!-- Tukar Lisensi Workspace -->
+        <div class="p-3 border rounded-md bg-blue-50/60 mb-3">
+          <div class="flex justify-between items-center mb-2">
+            <span class="font-semibold text-gray-700 text-sm">Lisensi Workspace (Paket)</span>
+            <span id="badgeCurrentPaket" class="text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold">Starter</span>
+          </div>
+          <div class="flex gap-2">
+            <select id="selSwitchPaket" class="flex-1 border p-1.5 rounded text-sm bg-white">
+              <option value="Starter">Starter</option>
+              <option value="Standard">Standard</option>
+            </select>
+            <button id="btnChangeLicense" onclick="changeWorkspaceLicense()" class="bg-indigo-600 text-white px-3 py-1.5 rounded text-xs font-bold hover:bg-indigo-700 whitespace-nowrap">
+              Tukar Lisensi
+            </button>
+          </div>
+        </div>
+
         <div class="p-3 border rounded-md bg-gray-50 mb-3">
           <div class="flex justify-between items-center mb-2">
             <span class="font-semibold text-gray-700 text-sm">1. Google Workspace</span>
@@ -160,7 +210,7 @@
           <span class="font-semibold text-gray-700 text-sm block mb-2">2. Checklist Lokal</span>
           <label class="flex items-center space-x-2 mb-2 text-sm"><input type="checkbox" id="checkFinger" class="rounded"><span id="lblFinger" class="truncate">Fingerprint Dihapus</span></label>
           <label class="flex items-center space-x-2 mb-3 text-sm"><input type="checkbox" id="checkWifi" class="rounded"><span id="lblWifi" class="truncate">Wi-Fi Dihapus</span></label>
-          
+
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mb-2">
             <div><label class="block text-xs text-gray-600">Set Tgl Offboarding</label><input type="date" id="offboardDate" class="w-full border p-1.5 rounded text-xs"></div>
             <div><label class="block text-xs text-gray-600">Catatan IT</label><input type="text" id="inputNotes" class="w-full border p-1.5 rounded text-xs"></div>
@@ -171,7 +221,7 @@
           <button onclick="saveChecklist()" id="btnSaveChecklist" class="px-4 py-2 bg-blue-600 text-white rounded text-sm font-semibold w-full md:w-auto">Simpan Checklist</button>
         </div>
       </div>
-      
+
       <!-- Kanan: History Log -->
       <div class="w-full md:w-1/3 border-t md:border-t-0 md:border-l pt-4 md:pt-0 md:pl-4">
         <div class="flex justify-between items-center mb-2">
@@ -185,161 +235,267 @@
 
   <script>
     // MASUKKAN URL WEB APP GAS ANDA DISINI
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbzIo8yrqBmHvzo8rFE0wXSYWnCPzNoqLLVT0c7hxFIzpfVyvghSF9RJA7osYGBdor44/exec";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbwznPP_govNXsl7Qq9aSayIvIJaj08uc-vqyKv1HlJmR1Fe_ViQnkvciRuFrgqcInTi/exec";
     let currentEmployees = [];
     let currentMaster = { departments: [], mapping: {} };
     let activeMasterDept = null;
-    
-    // VARIABEL SEARCH & SORTING
+
+    let selectedDivision = "";
     let searchQuery = "";
-    let sortColumn = 'Nama_Lengkap'; 
+    let sortColumn = "Nama_Lengkap";
     let sortAscending = true;
 
     function getProgressBar(percent) {
-      let color = percent == 100 ? 'bg-green-500' : (percent > 0 ? 'bg-yellow-400' : 'bg-gray-200');
+      let color = percent == 100 ? "bg-green-500" : (percent > 0 ? "bg-yellow-400" : "bg-gray-200");
       return `<div class="w-full bg-gray-200 rounded-full h-2 mt-1"><div class="${color} h-2 rounded-full" style="width: ${percent || 0}%"></div></div><span class="text-[10px] text-gray-500 block text-center mt-1">${percent || 0}% Cleared</span>`;
     }
 
+    function getPaketBadge(paket) {
+      const val = (paket || "").toString().trim();
+      if (!val) return `<span class="text-xs text-gray-400">-</span>`;
+      if (val.toLowerCase() === "standard") {
+        return `<span class="px-2 py-0.5 bg-purple-100 text-purple-800 text-[10px] sm:text-xs rounded-full font-bold">Standard</span>`;
+      }
+      return `<span class="px-2 py-0.5 bg-sky-100 text-sky-800 text-[10px] sm:text-xs rounded-full font-bold">Starter</span>`;
+    }
+
     async function loadData() {
-      const tbody = document.getElementById('tableBody');
-      tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-gray-500"><div class="loader inline-block align-middle mr-2"></div> Memuat...</td></tr>`;
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-gray-500"><div class="loader inline-block align-middle mr-2"></div> Memuat...</td></tr>`;
       try {
-        const res = await fetch(GAS_URL, { method: 'GET', redirect: 'follow' });
+        const res = await fetch(GAS_URL, { method: "GET", redirect: "follow" });
         const data = await res.json();
         currentEmployees = data.employees || [];
         currentMaster = data.master || { departments: [], mapping: {} };
-    
+
+        renderDivisionDashboard();
         renderTableData();
       } catch (err) {
-        console.error("Detail error loadData:", err);
-        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-500">Error memuat data: ${err.message || 'Periksa koneksi atau URL GAS.'}</td></tr>`;
+        console.error("Error loadData:", err);
+        tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-red-500">Error memuat data: ${err.message || "Periksa koneksi atau URL GAS."}</td></tr>`;
       }
     }
-    // --- FITUR SEARCHING ---
-    function handleSearch() {
-      searchQuery = document.getElementById('searchInput').value.toLowerCase();
+
+    // --- DASBOR PER DIVISI ---
+    function renderDivisionDashboard() {
+      const container = document.getElementById("divisionDashboard");
+      const validRows = currentEmployees.filter(r => r.Nama_Lengkap);
+
+      if (!validRows.length) {
+        container.innerHTML = `<div class="bg-white p-4 rounded-lg shadow text-xs text-gray-500 col-span-full">Belum ada data karyawan.</div>`;
+        return;
+      }
+
+      const statsMap = {};
+      validRows.forEach(r => {
+        const divName = (r.Divisi && r.Divisi.toString().trim()) ? r.Divisi.toString().trim() : "TANPA DIVISI";
+        if (!statsMap[divName]) {
+          statsMap[divName] = { div: divName, total: 0, active: 0, suspended: 0, starter: 0, standard: 0, sumProg: 0 };
+        }
+        const st = statsMap[divName];
+        st.total++;
+        if (r.Status_Workspace === "Suspended") st.suspended++;
+        else st.active++;
+
+        const pkt = (r.Paket || "").toString().trim().toLowerCase();
+        if (pkt === "standard") st.standard++;
+        else if (pkt === "starter") st.starter++;
+
+        st.sumProg += Number(r.Progress_Percent || 0);
+      });
+
+      const divList = Object.values(statsMap).sort((a, b) => b.total - a.total);
+      container.innerHTML = divList.map(st => {
+        const isSelected = selectedDivision === st.div;
+        const avgProg = Math.round(st.sumProg / st.total);
+        const cardClass = isSelected
+          ? "bg-blue-50 border-2 border-blue-600 shadow-md"
+          : "bg-white border border-gray-200 hover:border-blue-400 shadow";
+
+        return `
+          <div onclick="selectDivisionFilter('${st.div.replace(/'/g, "\\'")}')" class="p-3.5 rounded-lg cursor-pointer transition ${cardClass}">
+            <div class="flex justify-between items-center mb-1.5">
+              <span class="font-bold text-sm text-gray-800 truncate">${st.div}</span>
+              <span class="text-xs font-bold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full">${st.total} orang</span>
+            </div>
+            <div class="flex justify-between text-[11px] text-gray-600 mb-2">
+              <span>🟢 Active: <b>${st.active}</b> · 🟡 Susp: <b>${st.suspended}</b></span>
+              <span>Offboard: <b>${avgProg}%</b></span>
+            </div>
+            <div class="flex gap-2 text-[10px] text-gray-500 border-t pt-1.5">
+              <span>Starter: <b>${st.starter}</b></span>
+              <span>·</span>
+              <span>Standard: <b>${st.standard}</b></span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const clearBtn = document.getElementById("btnClearDivFilter");
+      const badge = document.getElementById("activeFilterBadge");
+      if (selectedDivision) {
+        clearBtn.classList.remove("hidden");
+        badge.classList.remove("hidden");
+        badge.innerText = `Divisi: ${selectedDivision}`;
+      } else {
+        clearBtn.classList.add("hidden");
+        badge.classList.add("hidden");
+      }
+    }
+
+    function selectDivisionFilter(divName) {
+      selectedDivision = (selectedDivision === divName) ? "" : divName;
+      renderDivisionDashboard();
       renderTableData();
     }
 
-    // --- FITUR SORTING ---
+    // --- SEARCH & SORTING ---
+    function handleSearch() {
+      searchQuery = document.getElementById("searchInput").value.toLowerCase();
+      renderTableData();
+    }
+
     function handleSort(colName) {
       if (sortColumn === colName) {
         sortAscending = !sortAscending;
       } else {
         sortColumn = colName;
-        sortAscending = true; 
+        sortAscending = true;
       }
       renderTableData();
     }
 
     function renderTableData() {
-      const tbody = document.getElementById('tableBody');
-      
-      // Update Icon Sort
-      const headers = ['Nama_Lengkap', 'Tgl_Onboarding', 'Departemen', 'Status_Workspace', 'Progress_Percent'];
+      const tbody = document.getElementById("tableBody");
+
+      const headers = ["Nama_Lengkap", "Tgl_Onboarding", "Departemen", "Paket", "Status_Workspace", "Progress_Percent"];
       headers.forEach(h => {
         const icon = document.getElementById(`sort-${h}`);
-        if(icon) icon.innerText = (h === sortColumn) ? (sortAscending ? '⬆️' : '⬇️') : '↕️';
+        if (icon) icon.innerText = (h === sortColumn) ? (sortAscending ? "⬆️" : "⬇️") : "↕️";
       });
 
-      // 1. Lakukan Filtering (Search)
       let filteredData = [...currentEmployees].filter(row => {
         if (!row.Nama_Lengkap) return false;
-        
+
+        if (selectedDivision) {
+          const rowDiv = (row.Divisi && row.Divisi.toString().trim()) ? row.Divisi.toString().trim() : "TANPA DIVISI";
+          if (rowDiv !== selectedDivision) return false;
+        }
+
         if (searchQuery) {
           const searchString = `
-            ${row.Nama_Lengkap || ''} 
-            ${row.ID_Karyawan || ''} 
-            ${row.Departemen || ''} 
-            ${row.Divisi || ''} 
-            ${row.Email_Workspace || ''}
+            ${row.Nama_Lengkap || ""}
+            ${row.ID_Karyawan || ""}
+            ${row.Departemen || ""}
+            ${row.Divisi || ""}
+            ${row.Email_Workspace || ""}
+            ${row.Paket || ""}
           `.toLowerCase();
           return searchString.includes(searchQuery);
         }
         return true;
       });
-      
-      // 2. Lakukan Sorting
+
       filteredData.sort((a, b) => {
-        let valA = a[sortColumn]; let valB = b[sortColumn];
-        if(valA == null) valA = ''; if(valB == null) valB = '';
-        if(typeof valA === 'number' && typeof valB === 'number') { return sortAscending ? valA - valB : valB - valA; }
-        valA = valA.toString().toLowerCase(); valB = valB.toString().toLowerCase();
+        let valA = a[sortColumn];
+        let valB = b[sortColumn];
+        if (valA == null) valA = "";
+        if (valB == null) valB = "";
+        if (typeof valA === "number" && typeof valB === "number") {
+          return sortAscending ? valA - valB : valB - valA;
+        }
+        valA = valA.toString().toLowerCase();
+        valB = valB.toString().toLowerCase();
         if (valA < valB) return sortAscending ? -1 : 1;
         if (valA > valB) return sortAscending ? 1 : -1;
         return 0;
       });
 
-      // 3. Render ke Tabel
-      tbody.innerHTML = filteredData.length ? '' : `<tr><td colspan="6" class="text-center p-8 text-gray-500 font-semibold">Tidak ada data ditemukan.</td></tr>`;
-      
+      tbody.innerHTML = filteredData.length ? "" : `<tr><td colspan="7" class="text-center p-8 text-gray-500 font-semibold">Tidak ada data ditemukan.</td></tr>`;
+
       filteredData.forEach(row => {
-        let wBadge = row.Status_Workspace === 'Suspended' ? `<span class="px-2 py-1 bg-yellow-100 text-yellow-800 text-[10px] sm:text-xs rounded-full font-bold">Suspended</span>` : `<span class="px-2 py-1 bg-green-100 text-green-800 text-[10px] sm:text-xs rounded-full font-bold">Active</span>`;
-        let tglIn = row.Tgl_Onboarding ? new Date(row.Tgl_Onboarding).toLocaleDateString('id-ID') : '-';
-        let tglOut = row.Tgl_Offboarding ? new Date(row.Tgl_Offboarding).toLocaleDateString('id-ID') : '-';
+        let wBadge = row.Status_Workspace === "Suspended"
+          ? `<span class="px-2 py-1 bg-yellow-100 text-yellow-800 text-[10px] sm:text-xs rounded-full font-bold">Suspended</span>`
+          : `<span class="px-2 py-1 bg-green-100 text-green-800 text-[10px] sm:text-xs rounded-full font-bold">Active</span>`;
+        let tglIn = row.Tgl_Onboarding ? new Date(row.Tgl_Onboarding).toLocaleDateString("id-ID") : "-";
+        let tglOut = row.Tgl_Offboarding ? new Date(row.Tgl_Offboarding).toLocaleDateString("id-ID") : "-";
 
         tbody.innerHTML += `
           <tr class="hover:bg-gray-50 border-b">
             <td class="p-3 align-top min-w-[150px]">
               <p class="font-bold text-gray-800 text-sm md:text-base whitespace-normal">${row.Nama_Lengkap}</p>
-              <p class="text-xs text-gray-500">${row.ID_Karyawan || '-'}</p>
+              <p class="text-xs text-gray-500">${row.ID_Karyawan || "-"}</p>
             </td>
             <td class="p-3 text-xs align-top">
               <p class="text-green-600 font-semibold mb-1">IN: <span class="font-normal text-gray-700">${tglIn}</span></p>
               <p class="text-red-500 font-semibold">OUT: <span class="font-normal text-gray-700">${tglOut}</span></p>
             </td>
             <td class="p-3 text-xs align-top min-w-[200px]">
-              <p class="font-bold text-gray-800 mb-1 whitespace-normal break-words">${row.Departemen || '-'} - ${row.Divisi || '-'}</p>
-              <p class="truncate text-gray-600 mb-1">📧 ${row.Email_Workspace || '-'}</p>
-              <p class="text-gray-600 mb-1">📶 Wi-Fi: <span class="font-semibold">${row.User_Wifi || '-'}</span></p>
-              <p class="text-gray-600">👆 Finger: <span class="font-semibold">${row.ID_Finger || '-'}</span></p>
+              <p class="font-bold text-gray-800 mb-1 whitespace-normal break-words">${row.Departemen || "-"} - ${row.Divisi || "-"}</p>
+              <p class="truncate text-gray-600 mb-1">📧 ${row.Email_Workspace || "-"}</p>
+              <p class="text-gray-600 mb-1">📶 Wi-Fi: <span class="font-semibold">${row.User_Wifi || "-"}</span></p>
+              <p class="text-gray-600">👆 Finger: <span class="font-semibold">${row.ID_Finger || "-"}</span></p>
             </td>
+            <td class="p-3 text-center align-top">${getPaketBadge(row.Paket)}</td>
             <td class="p-3 text-center align-top">${wBadge}</td>
             <td class="p-3 w-32 align-top min-w-[120px]">${getProgressBar(row.Progress_Percent)}</td>
             <td class="p-3 align-top">
               <div class="flex flex-row md:flex-col gap-1.5 justify-center md:items-center">
-                <button onclick='openClearanceModal(${row.rowIndex})' class="bg-blue-100 text-blue-700 px-2.5 py-1.5 rounded text-xs font-bold hover:bg-blue-600 hover:text-white transition w-full md:w-auto text-center" title="Kelola Akses">Kelola</button>
-                <button onclick='openFormModal(${row.rowIndex})' class="bg-yellow-100 text-yellow-700 px-2.5 py-1.5 rounded text-xs font-bold hover:bg-yellow-500 hover:text-white transition" title="Edit Data">✏️</button>
-                <button onclick='deleteRow(${row.rowIndex})' class="bg-red-100 text-red-700 px-2.5 py-1.5 rounded text-xs font-bold hover:bg-red-600 hover:text-white transition" title="Hapus Permanen">🗑️</button>
+                <button onclick="openClearanceModal(${row.rowIndex})" class="bg-blue-100 text-blue-700 px-2.5 py-1.5 rounded text-xs font-bold hover:bg-blue-600 hover:text-white transition w-full md:w-auto text-center" title="Kelola Akses & Lisensi">Kelola</button>
+                <button onclick="openFormModal(${row.rowIndex})" class="bg-yellow-100 text-yellow-700 px-2.5 py-1.5 rounded text-xs font-bold hover:bg-yellow-500 hover:text-white transition" title="Edit Data">✏️</button>
+                <button onclick="deleteRow(${row.rowIndex})" class="bg-red-100 text-red-700 px-2.5 py-1.5 rounded text-xs font-bold hover:bg-red-600 hover:text-white transition" title="Hapus Permanen">🗑️</button>
               </div>
             </td>
           </tr>`;
       });
     }
 
-    // --- SISA SCRIPT MASTER DATA & KARYAWAN SAMA PERSIS SEPERTI SEBELUMNYA ---
+    // --- MANAJEMEN MASTER DATA ---
     async function actMasterData(payload) {
       try {
-        const res = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+        const res = await fetch(GAS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
         const result = await res.json();
-        if(result.success) {
+        if (result.success) {
           await loadData();
           renderMasterDept();
-          if(activeMasterDept) renderMasterDiv(activeMasterDept);
-        } else alert("Error: " + result.error);
-      } catch (err) { alert("Gagal koneksi server"); }
+          if (activeMasterDept) renderMasterDiv(activeMasterDept);
+          return result;
+        } else {
+          alert("Error: " + result.error);
+        }
+      } catch (err) {
+        alert("Gagal koneksi server");
+      }
+      return null;
+    }
+
+    async function syncMasterFromSheet() {
+      const res = await actMasterData({ action: "syncMasterFromSheet" });
+      if (res && res.success) {
+        alert(`Sinkronisasi selesai. Kombinasi baru ditambahkan: ${res.added}`);
+      }
     }
 
     function openMasterModal() {
       activeMasterDept = null;
       renderMasterDept();
       renderMasterDiv(null);
-      document.getElementById('modalMaster').classList.remove('hidden');
+      document.getElementById("modalMaster").classList.remove("hidden");
     }
-    
-    function closeMasterModal() { document.getElementById('modalMaster').classList.add('hidden'); }
+
+    function closeMasterModal() { document.getElementById("modalMaster").classList.add("hidden"); }
 
     function renderMasterDept() {
-      const lDept = document.getElementById('listDept');
-      lDept.innerHTML = '';
+      const lDept = document.getElementById("listDept");
+      lDept.innerHTML = "";
       currentMaster.departments.forEach(dept => {
-        const activeClass = dept === activeMasterDept ? 'active-dept' : 'bg-white hover:bg-gray-100';
+        const activeClass = dept === activeMasterDept ? "active-dept" : "bg-white hover:bg-gray-100";
         lDept.innerHTML += `
-          <li onclick="selectMasterDept('${dept}')" class="flex justify-between items-center p-2 rounded shadow-sm border ${activeClass} transition">
-            <span class="truncate pr-2 font-semibold">${dept}</span> 
+          <li onclick="selectMasterDept('${dept.replace(/'/g, "\\'")}')" class="flex justify-between items-center p-2 rounded shadow-sm border ${activeClass} transition">
+            <span class="truncate pr-2 font-semibold">${dept}</span>
             <div class="flex gap-1 shrink-0">
-              <button onclick="event.stopPropagation(); editMasterData('dept', '${dept}')" class="text-yellow-600 hover:bg-yellow-100 px-1.5 rounded">✏️</button>
-              <button onclick="event.stopPropagation(); deleteMasterData('dept', '${dept}')" class="text-red-500 hover:bg-red-100 px-1.5 rounded">❌</button>
+              <button onclick="event.stopPropagation(); editMasterData('dept', '${dept.replace(/'/g, "\\'")}')" class="text-yellow-600 hover:bg-yellow-100 px-1.5 rounded">✏️</button>
+              <button onclick="event.stopPropagation(); deleteMasterData('dept', '${dept.replace(/'/g, "\\'")}')" class="text-red-500 hover:bg-red-100 px-1.5 rounded">❌</button>
             </div>
           </li>`;
       });
@@ -352,34 +508,34 @@
     }
 
     function renderMasterDiv(dept) {
-      const lDiv = document.getElementById('listDiv');
-      const inpNewDiv = document.getElementById('inpNewDiv');
-      const btnNewDiv = document.getElementById('btnNewDiv');
-      const lblActive = document.getElementById('lblActiveDept');
-      
-      lDiv.innerHTML = '';
-      if(!dept) {
+      const lDiv = document.getElementById("listDiv");
+      const inpNewDiv = document.getElementById("inpNewDiv");
+      const btnNewDiv = document.getElementById("btnNewDiv");
+      const lblActive = document.getElementById("lblActiveDept");
+
+      lDiv.innerHTML = "";
+      if (!dept) {
         lblActive.innerText = "Pilih Dept Dulu";
         lblActive.className = "text-[10px] font-normal text-red-600 bg-red-100 px-2 py-0.5 rounded whitespace-nowrap ml-2";
         inpNewDiv.disabled = true; btnNewDiv.disabled = true;
         return;
       }
-      
+
       lblActive.innerText = dept;
       lblActive.className = "text-[10px] font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded whitespace-nowrap ml-2";
       inpNewDiv.disabled = false; btnNewDiv.disabled = false;
 
       const divs = currentMaster.mapping[dept] || [];
-      if(divs.length === 0) {
+      if (divs.length === 0) {
         lDiv.innerHTML = `<li class="text-xs text-gray-500 text-center p-4">Belum ada divisi di departemen ini.</li>`;
       } else {
         divs.forEach(div => {
           lDiv.innerHTML += `
             <li class="flex justify-between items-center bg-white p-2 rounded shadow-sm border">
-              <span class="truncate pr-2">${div}</span> 
+              <span class="truncate pr-2">${div}</span>
               <div class="flex gap-1 shrink-0">
-                <button onclick="editMasterData('divisi', '${div}')" class="text-yellow-600 hover:bg-yellow-100 px-1.5 rounded">✏️</button>
-                <button onclick="deleteMasterData('divisi', '${div}')" class="text-red-500 hover:bg-red-100 px-1.5 rounded">❌</button>
+                <button onclick="editMasterData('divisi', '${div.replace(/'/g, "\\'")}')" class="text-yellow-600 hover:bg-yellow-100 px-1.5 rounded">✏️</button>
+                <button onclick="deleteMasterData('divisi', '${div.replace(/'/g, "\\'")}')" class="text-red-500 hover:bg-red-100 px-1.5 rounded">❌</button>
               </div>
             </li>`;
         });
@@ -387,37 +543,38 @@
     }
 
     function addMasterData(type) {
-      const inp = document.getElementById(type === 'dept' ? 'inpNewDept' : 'inpNewDiv');
+      const inp = document.getElementById(type === "dept" ? "inpNewDept" : "inpNewDiv");
       const val = inp.value.trim().toUpperCase();
-      if(!val) return;
-      inp.value = '';
-      if (type === 'dept') actMasterData({ action: 'addMasterDept', dept: val });
-      else if (type === 'divisi') actMasterData({ action: 'addMasterDiv', dept: activeMasterDept, div: val });
+      if (!val) return;
+      inp.value = "";
+      if (type === "dept") actMasterData({ action: "addMasterDept", dept: val });
+      else if (type === "divisi") actMasterData({ action: "addMasterDiv", dept: activeMasterDept, div: val });
     }
 
     function editMasterData(type, oldVal) {
-      const newVal = prompt(`Edit nama ${type === 'dept' ? 'Departemen' : 'Divisi'} "${oldVal}":`, oldVal);
-      if(newVal && newVal.trim().toUpperCase() !== oldVal) {
-        if(type === 'dept') {
-          actMasterData({ action: 'editMasterDept', oldValue: oldVal, newValue: newVal.trim().toUpperCase() });
+      const newVal = prompt(`Edit nama ${type === "dept" ? "Departemen" : "Divisi"} "${oldVal}":`, oldVal);
+      if (newVal && newVal.trim().toUpperCase() !== oldVal) {
+        if (type === "dept") {
+          actMasterData({ action: "editMasterDept", oldValue: oldVal, newValue: newVal.trim().toUpperCase() });
           activeMasterDept = newVal.trim().toUpperCase();
         } else {
-          actMasterData({ action: 'editMasterDiv', dept: activeMasterDept, oldValue: oldVal, newValue: newVal.trim().toUpperCase() });
+          actMasterData({ action: "editMasterDiv", dept: activeMasterDept, oldValue: oldVal, newValue: newVal.trim().toUpperCase() });
         }
       }
     }
 
     function deleteMasterData(type, value) {
-      if(confirm(`Hapus opsi "${value}"?`)) {
-        if(type === 'dept') {
-          actMasterData({ action: 'deleteMasterDept', dept: value });
-          if(activeMasterDept === value) activeMasterDept = null;
+      if (confirm(`Hapus opsi "${value}"?`)) {
+        if (type === "dept") {
+          actMasterData({ action: "deleteMasterDept", dept: value });
+          if (activeMasterDept === value) activeMasterDept = null;
         } else {
-          actMasterData({ action: 'deleteMasterDiv', dept: activeMasterDept, div: value });
+          actMasterData({ action: "deleteMasterDiv", dept: activeMasterDept, div: value });
         }
       }
     }
 
+    // --- CASCADING DROPDOWN & FORM ---
     function populateDropdown(selId, arrayOptions) {
       const sel = document.getElementById(selId);
       sel.innerHTML = `<option value="">-- Pilih --</option>`;
@@ -426,10 +583,10 @@
     }
 
     function handleDeptChange() {
-      const selDept = document.getElementById('selDept');
-      const inpDept = document.getElementById('inpDept');
-      const selDiv = document.getElementById('selDiv');
-      const inpDiv = document.getElementById('inpDiv');
+      const selDept = document.getElementById("selDept");
+      const inpDept = document.getElementById("inpDept");
+      const selDiv = document.getElementById("selDiv");
+      const inpDiv = document.getElementById("inpDiv");
 
       if (selDept.value === "custom") {
         inpDept.classList.remove("hidden"); inpDept.value = ""; inpDept.focus();
@@ -445,14 +602,14 @@
         inpDept.classList.add("hidden"); inpDept.value = selDept.value;
         const availableDivs = currentMaster.mapping[selDept.value] || [];
         selDiv.disabled = false; selDiv.className = "w-full border p-2 rounded text-sm bg-white cursor-pointer";
-        populateDropdown('selDiv', availableDivs);
+        populateDropdown("selDiv", availableDivs);
         inpDiv.classList.add("hidden"); inpDiv.value = "";
       }
     }
 
     function handleDivChange() {
-      const selDiv = document.getElementById('selDiv');
-      const inpDiv = document.getElementById('inpDiv');
+      const selDiv = document.getElementById("selDiv");
+      const inpDiv = document.getElementById("inpDiv");
       if (selDiv.value === "custom") {
         inpDiv.classList.remove("hidden"); inpDiv.value = ""; inpDiv.focus();
       } else {
@@ -462,126 +619,154 @@
 
     function openFormModal(rowIndex = null) {
       const isEdit = rowIndex !== null;
-      document.getElementById('formTitle').innerText = isEdit ? "Edit Data Karyawan" : "Onboarding Baru";
-      document.getElementById('wrapTglOut').style.display = isEdit ? "block" : "none";
-      document.getElementById('formRowIndex').value = rowIndex || '';
-      
-      populateDropdown('selDept', currentMaster.departments);
-      
-      if(isEdit) {
+      document.getElementById("formTitle").innerText = isEdit ? "Edit Data Karyawan" : "Onboarding Baru";
+      document.getElementById("wrapTglOut").style.display = isEdit ? "block" : "none";
+      document.getElementById("formRowIndex").value = rowIndex || "";
+
+      populateDropdown("selDept", currentMaster.departments);
+
+      if (isEdit) {
         const row = currentEmployees.find(r => r.rowIndex === rowIndex);
-        document.getElementById('inpId').value = row.ID_Karyawan || '';
-        document.getElementById('inpNama').value = row.Nama_Lengkap || '';
-        document.getElementById('inpEmail').value = row.Email_Workspace || '';
-        document.getElementById('inpWifi').value = row.User_Wifi || '';
-        document.getElementById('inpFinger').value = row.ID_Finger || '';
-        document.getElementById('inpTglIn').value = row.Tgl_Onboarding ? row.Tgl_Onboarding.split('T')[0] : '';
-        document.getElementById('inpTglOut').value = row.Tgl_Offboarding ? row.Tgl_Offboarding.split('T')[0] : '';
-        
-        const selDept = document.getElementById('selDept');
+        document.getElementById("inpId").value = row.ID_Karyawan || "";
+        document.getElementById("inpNama").value = row.Nama_Lengkap || "";
+        document.getElementById("inpEmail").value = row.Email_Workspace || "";
+        document.getElementById("inpWifi").value = row.User_Wifi || "";
+        document.getElementById("inpFinger").value = row.ID_Finger || "";
+        document.getElementById("inpTglIn").value = row.Tgl_Onboarding ? row.Tgl_Onboarding.toString().split("T")[0] : "";
+        document.getElementById("inpTglOut").value = row.Tgl_Offboarding ? row.Tgl_Offboarding.toString().split("T")[0] : "";
+
+        const pkt = (row.Paket || "").toString().trim();
+        document.getElementById("selPaket").value = (pkt.toLowerCase() === "standard") ? "Standard" : "Starter";
+
+        const selDept = document.getElementById("selDept");
         if (currentMaster.departments.includes(row.Departemen)) {
           selDept.value = row.Departemen;
           handleDeptChange();
-          const selDiv = document.getElementById('selDiv');
+          const selDiv = document.getElementById("selDiv");
           if (currentMaster.mapping[row.Departemen] && currentMaster.mapping[row.Departemen].includes(row.Divisi)) {
             selDiv.value = row.Divisi;
             handleDivChange();
           } else {
             selDiv.value = "custom";
             handleDivChange();
-            document.getElementById('inpDiv').value = row.Divisi || '';
+            document.getElementById("inpDiv").value = row.Divisi || "";
           }
         } else {
           selDept.value = "custom";
           handleDeptChange();
-          document.getElementById('inpDept').value = row.Departemen || '';
-          document.getElementById('inpDiv').value = row.Divisi || '';
+          document.getElementById("inpDept").value = row.Departemen || "";
+          document.getElementById("inpDiv").value = row.Divisi || "";
         }
       } else {
-        ['inpId','inpNama','inpEmail','inpWifi','inpFinger','inpTglIn','inpTglOut'].forEach(id => document.getElementById(id).value = '');
-        document.getElementById('selDept').value = "";
+        ["inpId", "inpNama", "inpEmail", "inpWifi", "inpFinger", "inpTglIn", "inpTglOut"].forEach(id => document.getElementById(id).value = "");
+        document.getElementById("selPaket").value = "Starter";
+        document.getElementById("selDept").value = "";
         handleDeptChange();
       }
-      document.getElementById('modalForm').classList.remove('hidden');
+      document.getElementById("modalForm").classList.remove("hidden");
     }
-    
-    function closeFormModal() { document.getElementById('modalForm').classList.add('hidden'); }
-    
+
+    function closeFormModal() { document.getElementById("modalForm").classList.add("hidden"); }
+
     async function postFormAndData(payload, btn) {
       let txt = btn.innerText; btn.innerText = "..."; btn.disabled = true;
       try {
-        const res = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+        const res = await fetch(GAS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
         const result = await res.json();
-        if(result.success) loadData(); else alert("Error: " + result.error);
-      } catch (err) { alert("Gagal koneksi"); }
-      finally { btn.innerText = txt; btn.disabled = false; }
+        if (result.success) await loadData();
+        else alert("Error: " + result.error);
+      } catch (err) {
+        alert("Gagal koneksi");
+      } finally {
+        btn.innerText = txt; btn.disabled = false;
+      }
     }
 
     function submitForm() {
-      const rowIndex = document.getElementById('formRowIndex').value;
-      const inpDeptValue = document.getElementById('inpDept').value || document.getElementById('selDept').value;
-      const inpDivValue = document.getElementById('inpDiv').value || document.getElementById('selDiv').value;
+      const rowIndex = document.getElementById("formRowIndex").value;
+      const inpDeptValue = document.getElementById("inpDept").value || document.getElementById("selDept").value;
+      const inpDivValue = document.getElementById("inpDiv").value || document.getElementById("selDiv").value;
 
       const payload = {
-        action: rowIndex ? 'editKaryawan' : 'addOnboarding',
+        action: rowIndex ? "editKaryawan" : "addOnboarding",
         rowIndex: rowIndex ? parseInt(rowIndex) : null,
-        idKaryawan: document.getElementById('inpId').value, 
-        nama: document.getElementById('inpNama').value,
-        departemen: inpDeptValue.toUpperCase(),
-        divisi: inpDivValue.toUpperCase(),
-        email: document.getElementById('inpEmail').value, 
-        userWifi: document.getElementById('inpWifi').value,
-        idFinger: document.getElementById('inpFinger').value,
-        tglOnboarding: document.getElementById('inpTglIn').value, 
-        tglOffboarding: document.getElementById('inpTglOut').value
+        idKaryawan: document.getElementById("inpId").value,
+        nama: document.getElementById("inpNama").value,
+        departemen: (inpDeptValue || "").toUpperCase(),
+        divisi: (inpDivValue || "").toUpperCase(),
+        email: document.getElementById("inpEmail").value,
+        paket: document.getElementById("selPaket").value,
+        userWifi: document.getElementById("inpWifi").value,
+        idFinger: document.getElementById("inpFinger").value,
+        tglOnboarding: document.getElementById("inpTglIn").value,
+        tglOffboarding: document.getElementById("inpTglOut").value
       };
-      
-      if(!payload.nama) return alert("Nama Lengkap wajib diisi!");
-      if(payload.departemen === "CUSTOM" || payload.divisi === "CUSTOM") return alert("Nama Departemen/Divisi tidak valid!");
-      
-      postFormAndData(payload, document.getElementById('btnSubmitForm'));
+
+      if (!payload.nama) return alert("Nama Lengkap wajib diisi!");
+      if (payload.departemen === "CUSTOM" || payload.divisi === "CUSTOM") return alert("Nama Departemen/Divisi tidak valid!");
+
+      postFormAndData(payload, document.getElementById("btnSubmitForm"));
       closeFormModal();
     }
 
     function deleteRow(rowIndex) {
-      if(confirm("Hapus karyawan permanen?")) postFormAndData({ action: 'deleteKaryawan', rowIndex: parseInt(rowIndex) }, document.createElement('button'));
+      if (confirm("Hapus karyawan permanen?")) postFormAndData({ action: "deleteKaryawan", rowIndex: parseInt(rowIndex) }, document.createElement("button"));
     }
 
     function openClearanceModal(rowIndex) {
       const row = currentEmployees.find(r => r.rowIndex === rowIndex);
-      document.getElementById('clearanceRowIndex').value = row.rowIndex;
-      document.getElementById('modalName').innerText = row.Nama_Lengkap;
-      document.getElementById('modalEmail').innerText = row.Email_Workspace || 'Tidak ada email';
-      document.getElementById('historyLog').innerText = row.History_Log || "Belum ada history.";
-      
-      document.getElementById('lblFinger').innerText = row.ID_Finger ? `Fingerprint [ID: ${row.ID_Finger}] Dihapus` : `Fingerprint Dihapus`;
-      document.getElementById('lblWifi').innerText = row.User_Wifi ? `Wi-Fi [User: ${row.User_Wifi}] Dihapus` : `Wi-Fi Dihapus`;
+      document.getElementById("clearanceRowIndex").value = row.rowIndex;
+      document.getElementById("modalName").innerText = row.Nama_Lengkap;
+      document.getElementById("modalEmail").innerText = row.Email_Workspace || "Tidak ada email";
+      document.getElementById("historyLog").innerText = row.History_Log || "Belum ada history.";
 
-      document.getElementById('checkFinger').checked = row.Status_Finger === true;
-      document.getElementById('checkWifi').checked = row.Status_Wifi === true;
-      document.getElementById('offboardDate').value = row.Tgl_Offboarding ? row.Tgl_Offboarding.split('T')[0] : '';
-      document.getElementById('inputNotes').value = row.Notes || '';
-      
-      const badge = document.getElementById('badgeWorkspace');
-      const btnSuspend = document.getElementById('btnSuspend');
-      if(row.Status_Workspace === 'Suspended') {
+      const currentPaket = ((row.Paket || "").toString().trim().toLowerCase() === "standard") ? "Standard" : "Starter";
+      document.getElementById("badgeCurrentPaket").innerText = currentPaket;
+      document.getElementById("selSwitchPaket").value = currentPaket === "Starter" ? "Standard" : "Starter";
+
+      document.getElementById("lblFinger").innerText = row.ID_Finger ? `Fingerprint [ID: ${row.ID_Finger}] Dihapus` : `Fingerprint Dihapus`;
+      document.getElementById("lblWifi").innerText = row.User_Wifi ? `Wi-Fi [User: ${row.User_Wifi}] Dihapus` : `Wi-Fi Dihapus`;
+
+      document.getElementById("checkFinger").checked = row.Status_Finger === true;
+      document.getElementById("checkWifi").checked = row.Status_Wifi === true;
+      document.getElementById("offboardDate").value = row.Tgl_Offboarding ? row.Tgl_Offboarding.toString().split("T")[0] : "";
+      document.getElementById("inputNotes").value = row.Notes || "";
+
+      const badge = document.getElementById("badgeWorkspace");
+      const btnSuspend = document.getElementById("btnSuspend");
+      if (row.Status_Workspace === "Suspended") {
         badge.className = "text-xs px-2 py-1 rounded bg-yellow-100 text-yellow-800 font-bold"; badge.innerText = "Suspended"; btnSuspend.style.display = "none";
       } else {
         badge.className = "text-xs px-2 py-1 rounded bg-green-100 text-green-700 font-bold"; badge.innerText = "Active"; btnSuspend.style.display = "block";
       }
-      document.getElementById('modalClearance').classList.remove('hidden');
+      document.getElementById("modalClearance").classList.remove("hidden");
     }
-    
-    function closeClearanceModal() { document.getElementById('modalClearance').classList.add('hidden'); }
-    
+
+    function closeClearanceModal() { document.getElementById("modalClearance").classList.add("hidden"); }
+
+    function changeWorkspaceLicense() {
+      const targetPaket = document.getElementById("selSwitchPaket").value;
+      const email = document.getElementById("modalEmail").innerText;
+      if (!email || email === "Tidak ada email") return alert("Email Workspace belum terisi.");
+      if (!confirm(`Tukar lisensi ${email} ke paket ${targetPaket}?`)) return;
+
+      postFormAndData({
+        action: "changeLicense",
+        rowIndex: parseInt(document.getElementById("clearanceRowIndex").value),
+        email: email,
+        targetPaket: targetPaket
+      }, document.getElementById("btnChangeLicense"));
+      closeClearanceModal();
+    }
+
     function suspendWorkspace() {
-      if(!confirm("Suspend akun Workspace ini?")) return;
-      postFormAndData({ action: 'suspendWorkspace', rowIndex: parseInt(document.getElementById('clearanceRowIndex').value), email: document.getElementById('modalEmail').innerText }, document.getElementById('btnSuspend'));
+      if (!confirm("Suspend akun Workspace ini?")) return;
+      postFormAndData({ action: "suspendWorkspace", rowIndex: parseInt(document.getElementById("clearanceRowIndex").value), email: document.getElementById("modalEmail").innerText }, document.getElementById("btnSuspend"));
       closeClearanceModal();
     }
 
     function saveChecklist() {
-      postFormAndData({ action: 'updateChecklist', rowIndex: parseInt(document.getElementById('clearanceRowIndex').value), finger: document.getElementById('checkFinger').checked, wifi: document.getElementById('checkWifi').checked, tglOffboarding: document.getElementById('offboardDate').value, notes: document.getElementById('inputNotes').value }, document.getElementById('btnSaveChecklist'));
+      postFormAndData({ action: "updateChecklist", rowIndex: parseInt(document.getElementById("clearanceRowIndex").value), finger: document.getElementById("checkFinger").checked, wifi: document.getElementById("checkWifi").checked, tglOffboarding: document.getElementById("offboardDate").value, notes: document.getElementById("inputNotes").value }, document.getElementById("btnSaveChecklist"));
       closeClearanceModal();
     }
 
